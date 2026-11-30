@@ -1,0 +1,5 @@
+Leandro: 5
+Nicolas: 5
+Breno: 5
+Bernardo: 3
+Bruno: 0

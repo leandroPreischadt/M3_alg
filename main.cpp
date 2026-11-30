@@ -1,47 +1,60 @@
-#include <iostream>
 #include "functions.cpp"
-#include <vector>
 
 using namespace std;
 
-int main() {
-
-    int num_files = 5;
-    string score_file = "score.txt";
-    string user_name;
-    int user_score = 0;
-
+int main()
+{
     vector<string> films = {"marvel.txt", "theLordOfTheRings.txt", "theImitationGame.txt", "spiderMan.txt", "backToTheFuture.txt"};
-
-    
-    int index_films[films.size()];
-
-    index_films_organizer(index_films, num_files);
-    
-    int sup = 0;
 
     cout << "Bem vindo ao Quiz sobre filmes" << endl;
     cout << "Acerte as perguntas e acumule pontos" << endl;
 
-    cout << "Escreva seu nome: ";
-    cin >> user_name;
+    string choice;
+    do
+    {
+        cout << endl << "1 - Jogar" << endl;
+        cout << "2 - Adicionar pergunta" << endl;
+        cout << "0 - Sair" << endl;
+        cout << "Escolha uma opção: ";
+        if (!getline(cin, choice) || choice == "0")
+        {
+            return 0;
+        }
+        if (choice == "2")
+        {
+            add_question(films);
+        }
+        else if (choice != "1")
+        {
+            cout << "Opção inválida." << endl;
+        }
+    } while (choice != "1");
 
+    string user_name;
+    cout << "Escreva seu nome: ";
+    if (!getline(cin, user_name) || user_name.empty())
+    {
+        return 0;
+    }
     cout << "Boa sorte" << endl;
 
-    while (sup < num_files)
+    int index_films[NUM_FILES];
+    index_films_organizer(index_films, NUM_FILES);
+    int user_score = 0;
+    int total_questions = 0;
+    for (int i = 0; i < NUM_FILES; i++)
     {
-        cout << endl;
-        string film_sorted = pick_file(films ,index_films, num_files);
-        read_file(film_sorted, score_file, user_name, user_score);
-        sup++;
-    } 
+        string film_sorted = pick_file(films, index_films, NUM_FILES);
+        if (!read_file(film_sorted, user_score, total_questions))
+        {
+            return 0;
+        }
+    }
 
-    cout << endl;
-    cout << "Acabou as perguntas" << endl;
-    cout << "Jogador: "<< user_name << endl;
-    cout << "pontuação: " << user_score <<"/" << num_files << endl;
-
-    score_marker(score_file, user_score, user_name);
+    cout << endl << "Acabou as perguntas" << endl;
+    cout << "Jogador: " << user_name << endl;
+    cout << "Pontuacao: " << user_score << "/" << total_questions << endl;
+    score_marker("score.txt", user_score, user_name);
 
     return 0;
 }
