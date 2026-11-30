@@ -2,79 +2,24 @@
 #include <fstream>
 #include <random>
 #include <sstream>
-#include <cctype>
+#include <vector>
 
 #define NUM_FILES 5
 
 using namespace std;
 
-bool check_answer(char answ);
-void index_films_organizer(int index_films[], int num_files);
-void read_file(string movie_name, string score_file, string user_name, int &user_score);
-int score(char user_choice, char correct);
-string pick_file(const vector<string> &films, int index_films[], int num_files);
-void score_marker(string score_file, int user_score, string user_name);
-
-void read_file(string movie_name, string score_file, string user_name, int &user_score)
+char read_answer()
 {
-
-    ifstream file(movie_name);
-
-    string buffer;
-
-    int x = 0;
-
-    char user_choice;
-    bool checked_choice;
-    
-    while (getline(file, buffer))
+    string answer;
+    while (getline(cin, answer))
     {
-
-        if (x == 6)
+        if (answer.size() == 1 && answer[0] >= 'a' && answer[0] <= 'd')
         {
-            x = 0;
-
-            string text;
-            char correct;
-
-            istringstream resp(buffer);
-
-            resp >> text >> correct;
-
-            user_score += score(user_choice, correct);
-
-            cout << endl;
+            return answer[0];
         }
-
-        cout << buffer << endl;
-        x++;
-
-        if (x == 5)
-        {
-            streampos pos = file.tellg();
-
-            file.seekg(pos);
-
-            do
-            {
-                cout << endl;
-                cout << "Escolha a resposta entre as disponíveis: ";
-
-                cin >> user_choice;
-
-                checked_choice = check_answer(user_choice);
-
-                if (!isalpha(user_choice) || !checked_choice)
-                {
-                    cout << endl;
-                    cout << "A resposta deve ser uma letra minúscula entre (a-d)" << endl;
-                }
-
-            } while (!isalpha(user_choice) || checked_choice == false);
-
-            cout << endl;
-        }
+        cout << "Digite uma letra minúscula entre a e d: ";
     }
+    return ' '; // A entrada foi encerrada.
 }
 
 int score(char user_choice, char correct)
@@ -123,71 +68,175 @@ void index_films_organizer(int index_films[], int num_files)
     }
 }
 
-bool check_answer(char response)
-{
 
-    if (response == 'a' || response == 'b' || response == 'c' || response == 'd')
+bool read_file(string movie_name, int &user_score, int &total_questions)
+{
+    ifstream file(movie_name);
+    if (!file)
     {
-        return true;
+        cout << "Não foi possível abrir " << movie_name << endl;
+        return false;
     }
 
-    return false;
+    string question, options[4], line;
+    while (getline(file, question))
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            getline(file, options[i]);
+        }
+        getline(file, line); // Linha em branco antes do gabarito.
+        getline(file, line);
+        istringstream answer_key(line);
+        string label;
+        char correct;
+        if (!file || !(answer_key >> label >> correct) || label != "Resposta:" ||
+            correct < 'a' || correct > 'd')
+        {
+            cout << "Confira o formato da pergunta em " << movie_name << endl;
+            return false;
+        }
+
+        cout << endl << question << endl;
+        for (int i = 0; i < 4; i++)
+        {
+            cout << options[i] << endl;
+        }
+        cout << "Escolha a resposta entre a e d: ";
+        char answer = read_answer();
+        if (!cin)
+        {
+            return false;
+        }
+        user_score += score(answer, correct);
+        total_questions++;
+    }
+    return true;
 }
+
+void add_question(const vector<string> &films)
+{
+    cout << "Escolha o arquivo da pergunta:" << endl;
+    for (int i = 0; i < NUM_FILES; i++)
+    {
+        cout << i + 1 << " - " << films[i] << endl;
+    }
+
+    string choice;
+    getline(cin, choice);
+    if (choice.size() != 1 || choice[0] < '1' || choice[0] >= '1' + NUM_FILES)
+    {
+        cout << "Arquivo invalido." << endl;
+        return;
+    }
+    string movie_name = films[choice[0] - '1'];
+
+    string question, options[4];
+    cout << "Digite a pergunta: ";
+    if (!getline(cin, question) || question.empty())
+    {
+        cout << "A pergunta ficou vazia." << endl;
+        return;
+    }
+    for (int i = 0; i < 4; i++)
+    {
+        cout << "Alternativa " << char('a' + i) << ": ";
+        if (!getline(cin, options[i]) || options[i].empty())
+        {
+            cout << "A alternativa ficou vazia." << endl;
+            return;
+        }
+    }
+    cout << "Qual e a letra correta? ";
+    char correct = read_answer();
+    if (!cin)
+    {
+        return;
+    }
+
+    // Alguns arquivos do projeto terminam logo depois da última resposta.
+    ifstream previous(movie_name, ios::binary | ios::ate);
+    bool needs_newline = false;
+    if (previous.tellg() > 0)
+    {
+        previous.seekg(-1, ios::end);
+        needs_newline = previous.get() != '\n';
+    }
+    previous.close();
+
+    ofstream file(movie_name, ios::app);
+    if (needs_newline)
+    {
+        file << endl;
+    }
+    file << question << endl;
+    for (int i = 0; i < 4; i++)
+    {
+        file << char('a' + i) << ") " << options[i] << endl;
+    }
+    file << endl << "Resposta: " << correct << ") " << options[correct - 'a'] << endl;
+    file.close();
+    if (file)
+    {
+        cout << "Pergunta salva!" << endl;
+    }
+    else
+    {
+        cout << "Nao foi possivel salvar a pergunta." << endl;
+    }
+}
+
+struct Player
+{
+    string name;
+    int points;
+};
 
 void score_marker(string score_file, int user_score, string user_name)
 {
-
-    fstream file(score_file, std::ios::in | std::ios::out);
-
-    int score = 0;
-    string user;
-    string buffer;
-
-    int low_score = 5;
-
-    if (!file.is_open())
+    vector<Player> ranking;
+    ifstream input(score_file);
+    string line;
+    while (getline(input, line))
     {
-        cout << "Não foi possível abrir o arquivo!" << endl;
-    }
-
-    if (!getline(file, buffer))
-    {
-        file.clear();
-
-        file << user_name << ": " << user_score;
-
-        file.close();
-    }
-
-    while (getline(file, buffer))
-    {
-        istringstream consult(buffer);
-
-        consult >> user >> score;
-
-        if (score < low_score)
+        if (line.empty())
         {
-            low_score = score;
+            continue;
         }
-        
-        if (score < user_score)
+        size_t pos = line.rfind(':');
+        Player player;
+        if (pos == string::npos || !(istringstream(line.substr(pos + 1)) >> player.points))
         {
-            streampos pos = file.tellg();
-            file.seekp(pos);
-
-            file << user_name << ": " << user_score;
-            file.close();
-            break;
+            cout << "Confira o formato do ranking em " << score_file << endl;
+            return;
         }
-        
+        player.name = line.substr(0, pos);
+        ranking.push_back(player);
     }
-    if (user_score <= low_score)
+    input.close();
+
+    ranking.push_back({user_name, user_score});
+    // Quem já estava no ranking fica na frente em caso de empate.
+    for (size_t i = 1; i < ranking.size(); i++)
     {
-        file.clear();
-        
-        file.seekp(0, std::ios::end);
-        file << "\n";
-        file << user_name << ": " << user_score;
-        file.close();
+        Player player = ranking[i];
+        size_t j = i;
+        while (j > 0 && ranking[j - 1].points < player.points)
+        {
+            ranking[j] = ranking[j - 1];
+            j--;
+        }
+        ranking[j] = player;
+    }
+
+    ofstream output(score_file);
+    for (const Player &player : ranking)
+    {
+        output << player.name << ": " << player.points << endl;
+    }
+    output.close();
+    if (!output)
+    {
+        cout << "Nao foi possivel salvar o ranking." << endl;
     }
 }
